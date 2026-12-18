@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading year</title>
+<meta name="description" content="A private reading tracker: shelves, ratings, a yearly goal and a one-click search of your own library. No account, nothing shared, everything stays in your browser.">
+<style>
+:root{--bg:#FCFAF6;--ink:#1F1B18;--brown:#5A4F48;--mut:#7A7068;--line:#E6DED2;--col:#F4EEE4;--card:#FFFFFF;--accent:#2E6F86;--accent2:#E3EFF3;--read:#3F7A52;--prog:#B9821A;--unread:#9A9189;--star:#D39B1C;
+--wm:Georgia,"Times New Roman",serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+html{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden],.hide{display:none!important}
+body{margin:0;color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;background:radial-gradient(ellipse at 80% 0%,#F7EEDC 0%,#FCFAF6 50%,#EAF2F4 100%) fixed;min-height:100vh}
+input,select,textarea,button{font:inherit;color:var(--ink)}
+button,a.btn{min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:transform .08s ease}
+button:active,a.btn:active{transform:scale(.96)}
+button:hover,a.btn:hover{border-color:var(--accent)}
+.pri{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.label{font:700 11px var(--sans);letter-spacing:2.5px;text-transform:uppercase;color:var(--accent)}
+.wm{font:italic 300 46px/1 var(--wm);color:var(--brown);letter-spacing:-1px;margin:6px 0 0}
+.tag{font:italic 300 17px/1.4 var(--wm);color:rgba(31,27,24,.5);margin-top:8px}
+.wrap{max-width:1200px;margin:0 auto;padding:26px 18px 60px}
+.hint{color:var(--mut);font-size:13.5px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+.goal{margin:22px 0 6px;background:var(--card);border-radius:22px;padding:16px 20px;box-shadow:0 4px 24px rgba(28,25,23,.08)}
+.goal .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.goal b{font:italic 400 26px var(--wm)}
+.bar{height:10px;background:var(--col);border-radius:99px;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--read);border-radius:99px;transition:width .3s}
+.tabs{display:flex;gap:6px;margin:18px 0 14px;flex-wrap:wrap}
+.tab{border:1px solid transparent;background:none;color:var(--mut)}
+.tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+</style>
+<header>
+  <div>
+    <div class="label">MT Practice Room</div>
+    <h1 class="wm">reading year</h1>
+    <div class="tag">Track books you've finished or want to read by title, genre and rating.<br>Connect your library's catalog to find the next book for your shelves.</div>
+  </div>
+  <div class="hbtns"><button id="buBtn" onclick="exportData()">Back up</button><button onclick="$('imp').click()">Restore</button><input id="imp" type="file" accept=".json" class="hide" onchange="importData(this)"></div>
+</header>
+
+<div class="goal"><div class="row"><span><b id="readN">0</b> of <span id="goalN">24</span> books read</span><span class="hint" id="pace"></span></div><div class="bar"><i id="barI"></i></div></div>
+
+<div class="tabs" role="tablist">
+  <button class="tab on" data-v="board">My shelves</button>
+  <button class="tab" data-v="want">Want to read</button>
+  <button class="tab" data-v="next">Next book</button>
+  <button class="tab" data-v="settings">Settings</button>
+</div>
+
+<style>
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:14px}
+.col{background:var(--col);border-radius:22px;padding:12px;min-height:150px}
+.col.over{outline:2px dashed var(--accent);outline-offset:-4px}
+.col h3{font:italic 400 19px var(--wm);margin:4px 6px 12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.col h3 span{font:500 12px var(--sans);color:var(--mut)}
+.card{background:var(--card);border-radius:16px;padding:11px 12px;margin-bottom:9px;cursor:grab;box-shadow:0 2px 12px rgba(28,25,23,.06)}
+.card .t{font-weight:600;line-height:1.3;padding-right:24px}
+.card .a{color:var(--mut);font-size:13px;margin:2px 0 8px}
+.meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pill{min-height:30px;font-size:12px;border:none;padding:0 11px;font-weight:600}
+.p-read{background:#DCEBDF;color:var(--read)}.p-prog{background:#F6EAD0;color:#8A6212}.p-unread{background:#ECE9E5;color:#6F6760}
+.stars{color:#D8CFBF;cursor:pointer;letter-spacing:1px;font-size:16px}.stars .on{color:var(--star)}
+.libsm{font-size:12.5px;color:var(--accent);text-decoration:none;margin-left:auto;font-weight:600}
+.libsm:hover{text-decoration:underline}
+.x{border:none;background:none;color:#C2B8AA;float:right;min-height:32px;min-width:32px;padding:0;justify-content:center}
+.lsel{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:4px 8px;background:#fff;color:var(--mut)}
+.lsel.l-reserved{background:#EFE6F6;color:#6B4785;border-color:#E0D2EC}
+.lsel.l-ready{background:var(--read);color:#fff;border-color:var(--read)}
+.lsel.l-loan{background:var(--accent2);color:var(--accent);border-color:#CFE0E7}
+.add{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;background:var(--card);border-radius:22px;padding:12px;box-shadow:0 2px 12px rgba(28,25,23,.05)}
+.add input,.add select{flex:1;min-width:140px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:#fff;font-size:16px}
+.empty{text-align:center;padding:44px 20px;color:var(--mut);background:var(--card);border-radius:22px;box-shadow:0 4px 24px rgba(28,25,23,.06)}
+.empty b{display:block;font:italic 400 24px var(--wm);color:var(--ink);margin-bottom:6px}
+</style>
+<section id="v-board">
+  <div id="board"></div>
+  <div class="add">
+    <input id="nt" type="text" placeholder="Title" aria-label="Title">
+    <input id="na" type="text" placeholder="Author" aria-label="Author">
+    <select id="nc" aria-label="Shelf"></select>
+    <select id="ns" aria-label="Status"><option value="read">Read</option><option value="prog">Reading</option><option value="unread">Not started</option><option value="want">Want to read</option></select>
+    <button class="pri" onclick="addBook()">Add book</button>
+  </div>
+</section>
+
+<style>
+.panel{background:var(--card);border-radius:22px;padding:18px 20px;box-shadow:0 4px 24px rgba(28,25,23,.08)}
+.want ul{list-style:none;padding:0;margin:0}
+.want li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
+.want li:last-child{border-bottom:none}
+.want .grow{flex:1;min-width:180px}
+.want .grow b{font:italic 400 18px var(--wm)}
+.libbtn{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important;font-weight:600}
+.why{margin:0 0 12px;font:italic 300 16px/1.5 var(--wm);color:var(--brown)}
+</style>
+<section id="v-want" class="hide">
+  <div class="panel want">
+    <p class="why">Before you click "buy now," check the library.</p>
+    <ul id="wantList"></ul>
+  </div>
+</section>
+
+<style>
+.next{max-width:640px}
+.next h2{font:italic 300 34px/1.1 var(--wm);color:var(--ink);margin:6px 0 10px}
+.next p{margin:0 0 14px;line-height:1.6}
+.steps{counter-reset:s;list-style:none;padding:0;margin:14px 0 18px}
+.steps li{counter-increment:s;margin:10px 0;padding-left:34px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--accent2);color:var(--accent);font-weight:700;font-size:13px;display:grid;place-items:center}
+</style>
+<section id="v-next" class="hide">
+  <div class="panel next">
+    <div class="label">Recommendations</div>
+    <h2>Looking for your next book?</h2>
+    <p>Your tracker stays private. Recommendations are better with people.</p>
+    <ol class="steps">
+      <li>Each month in the practice room, I share what I'm reading and how I rated it.</li>
+      <li>Ask for a recommendation in the "ask me for a rec" thread. Other readers chime in too.</li>
+      <li>Add what sounds good to <b>Want to read</b>, then check the library first.</li>
+    </ol>
+    <a class="btn pri" id="roomLink" href="#" target="_blank" rel="noopener">Go to the practice room ↗</a>
+  </div>
+</section>
+
+<style>
+.settings{max-width:640px}
+.settings label{display:block;font-weight:600;margin:14px 0 6px}
+.settings input[type=text],.settings input[type=number]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:#fff;font-size:16px}
+.shelfrow{display:flex;gap:6px;margin:6px 0}
+.shelfrow input{flex:1}
+.examples{font-size:13px;color:var(--mut);margin-top:8px;line-height:1.8}
+.examples a,.bulink{color:var(--accent);cursor:pointer;text-decoration:underline}
+#buBtn.flash{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent2)}
+</style>
+<section id="v-settings" class="hide">
+  <div class="panel settings">
+    <label for="goal">Reading goal this year</label><input id="goal" type="number" min="1" inputmode="numeric">
+    <label>Your shelves</label>
+    <div class="hint">Rename, add or remove. Books on a removed shelf move to Unsorted.</div>
+    <div id="shelfEdit"></div>
+    <button onclick="addShelfRow('shelfEdit','')">+ Add shelf</button>
+    <label style="margin-top:18px">Your library's search link</label>
+    <div id="libBox2"></div>
+    <div style="margin-top:18px;display:flex;gap:8px;flex-wrap:wrap"><button class="pri" onclick="saveSettings()">Save</button><button onclick="clearAll()">Start over</button></div>
+  </div>
+</section>
+</div>
+
+<style>
+.overlay{position:fixed;inset:0;background:rgba(31,27,24,.35);display:grid;place-items:center;padding:16px;z-index:10}
+.setup{background:var(--bg);border-radius:26px;max-width:580px;width:100%;padding:24px 26px;max-height:92vh;overflow:auto;box-shadow:0 10px 40px rgba(28,25,23,.18)}
+.setup h2{font:italic 300 32px/1.1 var(--wm);color:var(--brown);margin:6px 0 6px}
+.setup label{display:block;font-weight:600;margin:16px 0 6px}
+.setup input[type=text],.setup input[type=number]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:#fff;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{min-height:36px;font-size:13px}
+.chip.on{border-color:var(--accent);color:var(--accent);background:var(--accent2)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;opacity:0;transition:.25s;pointer-events:none;z-index:20}
+.toast.show{opacity:1}
+.confirm{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;margin-top:8px}
+.confirm button{min-height:34px;font-size:13px}
+</style>
+<div class="overlay hide" id="setup"><div class="setup" role="dialog" aria-modal="true" aria-labelledby="setupH">
+  <div class="label">MT Practice Room</div>
+  <h2 id="setupH">Set up your reading year</h2>
+  <div class="hint">Choose a goal, sort your shelves and connect your library. Books you add will be saved in this browser only. Use <a href="#" class="bulink" onclick="showBackup(event)">Back up</a> to save a copy.</div>
+  <label for="sGoal">1. How many books do you want to read this year?</label>
+  <input id="sGoal" type="number" min="1" value="24" inputmode="numeric" style="width:120px">
+  <label>2. How do you want to sort your shelves?</label>
+  <div class="chips" id="presets"></div>
+  <div id="shelfSetup"></div>
+  <button onclick="addShelfRow('shelfSetup','')">+ Add shelf</button>
+  <label>3. Connect your library (optional)</label>
+  <div id="libBox1"></div>
+  <div style="margin-top:20px;display:flex;justify-content:flex-end"><button class="pri" onclick="finishSetup()">Start my shelves</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const PRACTICE_ROOM_URL="https://substack.com/chat/group/c23250af-de0e-4df9-ab8d-4ac0b74d2ef4";
+const KEY="reading-year-v2";
+const PRESETS={"Fiction / Non-fiction":["Fiction","Non-fiction"],"By genre":["Literary fiction","Mystery and thriller","Sci-fi and fantasy","Non-fiction","Memoir"],"By reason":["For fun","For work or study","With the kids","Book club"],"One shelf":["My books"]};
+const LIBX=[["WorldCat (libraries worldwide)","https://search.worldcat.org/search?q=QUERY"],["Open Library (free ebooks)","https://openlibrary.org/search?q=QUERY"]];
+const SAMPLE=[["Pride and Prejudice","Jane Austen","read",5,"fiction"],["Frankenstein","Mary Shelley","read",4,"fiction"],["The Great Gatsby","F. Scott Fitzgerald","read",2,"fiction"],["Middlemarch","George Eliot","prog",0,"fiction"],["Walden","Henry David Thoreau","read",4,"non"],["A Room of One's Own","Virginia Woolf","read",5,"non"],["Jane Eyre","Charlotte Brontë","want",0,"fiction"],["The Souls of Black Folk","W. E. B. Du Bois","want",0,"non"]];
+let D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!D)D={setup:false,goal:24,libUrl:"",shelves:[],books:[]};
+let pendingDel=null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+function libLink(b){const base=D.libUrl||"https://search.worldcat.org/search?q=QUERY";return base.replace("QUERY",encodeURIComponent(b.t+" "+b.a))}
+const LBL={read:"Read",prog:"Reading",unread:"Not started"},NEXT={read:"prog",prog:"unread",unread:"read"};
+const LIB={"":"Library status","reserved":"Reserved","ready":"Ready to collect","loan":"On loan","none":"Not held"};
+function libSel(b){return `<select class="lsel l-${esc(b.l||"")}" onchange="setLib(${b.id},this.value)" aria-label="Library status">${Object.entries(LIB).map(([k,v])=>`<option value="${k}" ${(b.l||"")===k?"selected":""}>${v}</option>`).join("")}</select>`}
+function stars(b){let h='<span class="stars" role="group" aria-label="Rating">';for(let i=1;i<=5;i++)h+=`<span class="${i<=b.r?"on":""}" onclick="rate(${b.id},${i})" role="button" aria-label="${i} star${i>1?"s":""}">★</span>`;return h+"</span>"}
+function delUI(b){return pendingDel===b.id?`<div class="confirm">Remove this book? <button class="pri" onclick="del(${b.id},true)">Remove</button><button onclick="pendingDel=null;render()">Cancel</button></div>`:""}
+function card(b){return `<div class="card" draggable="true" data-id="${b.id}"><button class="x" title="Remove" aria-label="Remove" onclick="del(${b.id})">✕</button>
+  <div class="t">${esc(b.t)}</div><div class="a">${esc(b.a)}</div>
+  <div class="meta"><button class="pill p-${b.s}" onclick="cycle(${b.id})">${LBL[b.s]}</button>${b.s==="read"?stars(b):libSel(b)}<a class="libsm" href="${esc(libLink(b))}" target="_blank" rel="noopener">Library ↗</a></div>${delUI(b)}</div>`}
+function render(){
+  const shelf=D.books.filter(b=>b.s!=="want"),cols=[...D.shelves];
+  if(shelf.some(b=>!D.shelves.includes(b.c)))cols.push("Unsorted");
+  if(!D.books.length)$("board").innerHTML=`<div class="empty"><b>Your shelves are empty</b>Add your first book below.<div style="margin-top:16px"><button onclick="loadSample()">Or try it with sample books</button></div></div>`;
+  else $("board").innerHTML=`<div class="board">${cols.map(c=>{const bs=shelf.filter(b=>c==="Unsorted"?!D.shelves.includes(b.c):b.c===c);return `<div class="col" data-c="${esc(c)}"><h3>${esc(c)}<span>${bs.filter(b=>b.s==="read").length} read</span></h3>${bs.map(card).join("")}</div>`}).join("")}</div>`;
+  const want=D.books.filter(b=>b.s==="want");
+  $("wantList").innerHTML=want.length?want.map(b=>`<li><span class="grow"><b>${esc(b.t)}</b><br><span class="hint">${esc(b.a)}</span></span><a class="btn libbtn" href="${esc(libLink(b))}" target="_blank" rel="noopener">Check the library first ↗</a>${libSel(b)}<button onclick="start(${b.id})">Start reading</button><button class="x" aria-label="Remove" onclick="del(${b.id})">✕</button>${delUI(b)}</li>`).join(""):'<li class="hint">Nothing here yet. Add a book with the status "Want to read."</li>';
+  const n=D.books.filter(b=>b.s==="read").length;
+  $("readN").textContent=n;$("goalN").textContent=D.goal;$("barI").style.width=Math.min(100,n/D.goal*100)+"%";
+  const end=new Date(new Date().getFullYear(),11,31),wk=Math.max(1,(end-new Date())/6048e5);
+  $("pace").textContent=n>=D.goal?"Goal reached!":`${((D.goal-n)/wk).toFixed(1)} a week to reach your goal`;
+  $("nc").innerHTML=D.shelves.map(c=>`<option>${esc(c)}</option>`).join("");
+  document.querySelectorAll(".card").forEach(el=>el.addEventListener("dragstart",e=>e.dataTransfer.setData("text",el.dataset.id)));
+  document.querySelectorAll(".col").forEach(col=>{
+    col.addEventListener("dragover",e=>{e.preventDefault();col.classList.add("over")});
+    col.addEventListener("dragleave",()=>col.classList.remove("over"));
+    col.addEventListener("drop",e=>{e.preventDefault();col.classList.remove("over");const b=D.books.find(x=>x.id==e.dataTransfer.getData("text"));if(b&&col.dataset.c!=="Unsorted"){b.c=col.dataset.c;save();render()}});
+  });
+}
+function toast(t){const el=$("toast");el.textContent=t;el.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove("show"),2400)}
+const find=id=>D.books.find(x=>x.id===id);
+function rate(id,r){const b=find(id);b.r=b.r===r?0:r;save();render()}
+function cycle(id){const b=find(id);b.s=NEXT[b.s];save();render()}
+function setLib(id,v){find(id).l=v;save();render()}
+function start(id){const b=find(id);b.s="prog";if(!D.shelves.includes(b.c))b.c=D.shelves[0];save();render();toast("Moved to your shelves as Reading.")}
+function del(id,ok){if(!ok){pendingDel=id;render();return}D.books=D.books.filter(x=>x.id!==id);pendingDel=null;save();render()}
+function addBook(){const t=$("nt").value.trim();if(!t){$("nt").focus();return}D.books.push({id:Date.now(),t,a:$("na").value.trim(),c:$("nc").value,s:$("ns").value,r:0,l:""});$("nt").value=$("na").value="";save();render();toast("Added.")}
+function loadSample(){
+  const pick=k=>{const re=k==="fiction"?/fiction|novel|literary|for fun/i:/non|memoir|work|study/i;const m=D.shelves.find(s=>re.test(s)&&!(k==="fiction"&&/non/i.test(s)));return m||D.shelves[0]};
+  SAMPLE.forEach(([t,a,s,r,k],i)=>D.books.push({id:Date.now()+i,t,a,c:pick(k),s,r,l:""}));save();render();toast("Sample books added. Remove them any time.");
+}
+function libBox(id,val){
+  $(id).innerHTML=`<input type="text" class="libIn" placeholder="Leave blank to use WorldCat" value="${esc(val)}" aria-label="Library search link">
+   <div class="hint" style="margin-top:8px">Go to your library's online catalogue and search for the word <b>QUERY</b>. Copy the address of the results page and paste it here. Every "Library" button will then search your library.</div>
+   <div class="examples">Or use one of these: ${LIBX.map((x,i)=>`<a onclick="this.closest('#${id}').querySelector('.libIn').value=LIBX[${i}][1]">${x[0]}</a>`).join(" · ")} · <a onclick="testLib('${id}')">Test my link ↗</a></div>`;
+}
+function testLib(id){const v=$(id).querySelector(".libIn").value.trim()||"https://search.worldcat.org/search?q=QUERY";if(!v.includes("QUERY")){toast("The link needs the word QUERY in it.");return}window.open(v.replace("QUERY",encodeURIComponent("Pride and Prejudice Jane Austen")),"_blank","noopener")}
+function addShelfRow(box,val){const d=document.createElement("div");d.className="shelfrow";d.innerHTML=`<input type="text" value="${esc(val)}" placeholder="Shelf name" aria-label="Shelf name" style="min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px"><button onclick="this.parentNode.remove()">Remove</button>`;$(box).appendChild(d)}
+function fillShelves(box,list){$(box).innerHTML="";list.forEach(v=>addShelfRow(box,v))}
+function readShelves(box){return [...new Set([...$(box).querySelectorAll("input")].map(i=>i.value.trim()).filter(Boolean))]}
+function openSetup(){
+  $("presets").innerHTML=Object.keys(PRESETS).map(k=>`<button class="chip" data-p="${esc(k)}">${esc(k)}</button>`).join("");
+  $("presets").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{$("presets").querySelectorAll(".chip").forEach(x=>x.classList.remove("on"));c.classList.add("on");fillShelves("shelfSetup",PRESETS[c.dataset.p])});
+  $("presets").querySelector(".chip").classList.add("on");fillShelves("shelfSetup",PRESETS["Fiction / Non-fiction"]);libBox("libBox1","");$("setup").classList.remove("hide");
+}
+function finishSetup(){
+  const sh=readShelves("shelfSetup");if(!sh.length){toast("Add at least one shelf.");return}
+  const lib=$("libBox1").querySelector(".libIn").value.trim();if(lib&&!lib.includes("QUERY")){toast("The library link needs the word QUERY in it.");return}
+  D={setup:true,goal:Math.max(1,+$("sGoal").value||24),libUrl:lib,shelves:sh,books:D.books||[]};save();$("setup").classList.add("hide");loadSettings();render();
+}
+function loadSettings(){$("goal").value=D.goal;fillShelves("shelfEdit",D.shelves);libBox("libBox2",D.libUrl)}
+function saveSettings(){
+  const sh=readShelves("shelfEdit");if(!sh.length){toast("Keep at least one shelf.");return}
+  const lib=$("libBox2").querySelector(".libIn").value.trim();if(lib&&!lib.includes("QUERY")){toast("The library link needs the word QUERY in it.");return}
+  D.goal=Math.max(1,+$("goal").value||24);D.libUrl=lib;D.shelves=sh;save();render();toast("Saved.");
+}
+let clearArmed=false;
+function clearAll(){if(!clearArmed){clearArmed=true;toast("Press Start over again to delete everything. Back up first if you want to keep it.");setTimeout(()=>clearArmed=false,5000);return}clearArmed=false;D={setup:false,goal:24,libUrl:"",shelves:[],books:[]};save();render();openSetup()}
+function showBackup(e){e.preventDefault();const b=$("buBtn");b.classList.add("flash");setTimeout(()=>b.classList.remove("flash"),3000);toast("Back up is at the top right. Use it once you've added some books.")}
+function exportData(){const d=new Date(),p=n=>String(n).padStart(2,"0");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:"application/json"}));a.download=`reading-backup-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.json`;document.body.appendChild(a);a.click();a.remove();toast("Backup saved to your downloads.")}
+function importData(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>{const x=JSON.parse(t);if(!x.books)throw 0;D=x;save();loadSettings();render();toast("Restored from backup.")}).catch(()=>toast("That file didn't work."));inp.value=""}
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===t));["board","want","next","settings"].forEach(v=>$("v-"+v).classList.toggle("hide",v!==t.dataset.v))});
+$("roomLink").href=PRACTICE_ROOM_URL;
+if(D.setup)loadSettings();else openSetup();
+render();
+</script>
+</body>
+</html>
