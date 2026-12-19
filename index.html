@@ -269,7 +269,7 @@ let clearArmed=false;
 function clearAll(){if(!clearArmed){clearArmed=true;toast("Press Start over again to delete everything. Back up first if you want to keep it.");setTimeout(()=>clearArmed=false,5000);return}clearArmed=false;D={setup:false,goal:24,libUrl:"",shelves:[],books:[]};save();render();openSetup()}
 function showBackup(e){e.preventDefault();const b=$("buBtn");b.classList.add("flash");setTimeout(()=>b.classList.remove("flash"),3000);toast("Back up is at the top right. Use it once you've added some books.")}
 function exportData(){const d=new Date(),p=n=>String(n).padStart(2,"0");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:"application/json"}));a.download=`reading-backup-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.json`;document.body.appendChild(a);a.click();a.remove();toast("Backup saved to your downloads.")}
-function importData(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>{const x=JSON.parse(t);if(!x.books)throw 0;D=x;save();loadSettings();render();toast("Restored from backup.")}).catch(()=>toast("That file didn't work."));inp.value=""}
+function importData(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>{const x=JSON.parse(t);if(!x.books)throw 0;D=x;D.setup=true;save();$("setup").classList.add("hide");loadSettings();render();toast("Restored from backup.")}).catch(()=>toast("That file didn't work."));inp.value=""}
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===t));["board","want","next","settings"].forEach(v=>$("v-"+v).classList.toggle("hide",v!==t.dataset.v))});
 $("roomLink").href=PRACTICE_ROOM_URL;
 if(D.setup)loadSettings();else openSetup();
